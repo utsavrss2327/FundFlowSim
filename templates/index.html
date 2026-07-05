@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FundFlowSim | Cash vs. Loan Arbitrage Calculator</title>
+    <meta name="description" content="Simulate Cash vs. Loan with Mutual Fund SWP. Find the exact mathematical profit or loss of investing your cash while taking an EMI.">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <link rel="icon" type="image/png" href="/static/logo.png">
+</head>
+<body>
+    <header class="app-header">
+        <div class="header-container">
+            <div class="logo">
+                <img src="/static/logo.png" alt="FundFlowSim Logo" class="logo-img">
+                <span class="brand-name">FundFlow<span class="highlight">Sim</span></span>
+            </div>
+            <button id="theme-toggle" aria-label="Toggle dark mode" class="theme-btn">
+                <span class="sun-icon">☀️</span>
+                <span class="moon-icon">🌙</span>
+            </button>
+        </div>
+    </header>
+
+    <main class="container">
+        <section class="hero-section">
+            <h1>Cash vs. Loan & SWP Simulator</h1>
+            <p class="subtitle">Enter your details below to calculate if you should pay upfront in full or fund a loan through a Systematic Withdrawal Plan (SWP) to generate net profit.</p>
+        </section>
+
+        <!-- Presets Bar -->
+        <section class="presets-section">
+            <span class="preset-label">Quick Presets:</span>
+            <div class="presets-grid">
+                <button type="button" class="preset-btn" data-preset="iphone">📱 iPhone (No-Cost EMI)</button>
+                <button type="button" class="preset-btn" data-preset="laptop">💻 Pro Laptop</button>
+                <button type="button" class="preset-btn" data-preset="car">🚗 Electric Car</button>
+            </div>
+        </section>
+
+        <div class="dashboard-grid">
+            <!-- Left Panel: Form Input -->
+            <section class="panel-card input-panel">
+                <h2>Simulation Inputs</h2>
+                <form id="calculator-form" class="calc-form">
+                    <div class="form-group">
+                        <label for="item_cost">Total Item Cost (₹)</label>
+                        <div class="input-wrapper">
+                            <span class="input-prefix">₹</span>
+                            <input type="number" id="item_cost" name="item_cost" required min="100" value="150000" placeholder="e.g. 150000">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="down_payment">Down Payment (₹)</label>
+                        <div class="input-wrapper">
+                            <span class="input-prefix">₹</span>
+                            <input type="number" id="down_payment" name="down_payment" min="0" value="0" placeholder="e.g. 0">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="loan_interest_rate">Loan Interest Rate (% p.a.)</label>
+                        <div class="input-wrapper">
+                            <input type="number" id="loan_interest_rate" name="loan_interest_rate" class="has-suffix" required min="0" step="0.1" value="12" placeholder="e.g. 12">
+                            <span class="input-suffix">%</span>
+                        </div>
+                        <span class="hint">Use 0% for pure "No-Cost EMI" simulations.</span>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="mutual_fund_return">Expected Mutual Fund Return (% p.a.)</label>
+                        <div class="input-wrapper">
+                            <input type="number" id="mutual_fund_return" name="mutual_fund_return" class="has-suffix" required min="1" step="0.1" value="15" placeholder="e.g. 15">
+                            <span class="input-suffix">%</span>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="tenure_months">Loan Tenure (Months)</label>
+                        <div class="input-wrapper">
+                            <input type="number" id="tenure_months" name="tenure_months" class="has-suffix" required min="1" max="480" value="12" placeholder="e.g. 12">
+                            <span class="input-suffix">months</span>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="submit-btn">Run Arbitrage Simulation</button>
+                </form>
+            </section>
+
+            <!-- Right Panel: Core Metrics & Visuals -->
+            <div class="results-column">
+                <!-- Verdict Banner -->
+                <section id="verdict-banner" class="verdict-banner success">
+                    <div class="verdict-icon">🎉</div>
+                    <div class="verdict-text">
+                        <h3>Smart Decision!</h3>
+                        <p id="verdict-description">By taking a loan and investing the cash, you generate a net profit of <strong id="net-profit-val">₹0</strong> at the end of 12 months.</p>
+                    </div>
+                </section>
+
+                <!-- Metrics Dashboard Grid -->
+                <section class="metrics-grid">
+                    <div class="metric-card">
+                        <span class="metric-title">Monthly Loan EMI</span>
+                        <span class="metric-value" id="emi-val">₹0</span>
+                    </div>
+                    <div class="metric-card">
+                        <span class="metric-title">Total EMI Paid</span>
+                        <span class="metric-value" id="total-paid-val">₹0</span>
+                    </div>
+                    <div class="metric-card">
+                        <span class="metric-title">MF Return Earned</span>
+                        <span class="metric-value positive" id="returns-earned-val">₹0</span>
+                    </div>
+                    <div class="metric-card">
+                        <span class="metric-title">Final SWP Balance</span>
+                        <span class="metric-value" id="final-balance-val">₹0</span>
+                    </div>
+                </section>
+
+                <!-- Chart Card -->
+                <section class="panel-card chart-panel">
+                    <h2>Balance Projections Over Time</h2>
+                    <div class="chart-container">
+                        <canvas id="balanceChart"></canvas>
+                    </div>
+                </section>
+            </div>
+        </div>
+
+        <!-- No-Cost EMI Explanation Panel -->
+        <section class="panel-card info-panel" id="no-cost-explainer">
+            <div class="info-header">
+                <h2>🔍 "No-Cost EMI" Mathematical Breakdown</h2>
+                <span class="badge">Retail Insight</span>
+            </div>
+            <div class="info-content-grid">
+                <div class="info-text-col">
+                    <p>Standard No-Cost EMIs are rarely "free". The retailer discounts the item cost upfront by the total interest amount. The bank then charges its regular interest rate on this discounted amount, making the final monthly EMI sum equal to the original cost divided by the tenure.</p>
+                    <div class="no-cost-metrics-row">
+                        <div class="nc-metric">
+                            <span class="nc-label">Upfront Discount from Seller</span>
+                            <span class="nc-value" id="nc-discount">₹0</span>
+                        </div>
+                        <div class="nc-metric">
+                            <span class="nc-label">Actual Loan Principal</span>
+                            <span class="nc-value" id="nc-principal">₹0</span>
+                        </div>
+                    </div>
+                    <p class="impact-text"><strong>Your Advantage:</strong> Since you have the cash, you keep the full principal sum compounded in a mutual fund yielding high returns, while paying the discounted EMI monthly. This calculator proves that you pocket a significant difference as free arbitrage profit!</p>
+                </div>
+                <div class="info-steps-col">
+                    <h3>How it operates under the hood:</h3>
+                    <ol class="steps-list">
+                        <li><strong>Step 1:</strong> Retailer gives an upfront discount of <span id="nc-discount-s1">₹0</span>.</li>
+                        <li><strong>Step 2:</strong> Bank issues a loan on a discounted principal of <span id="nc-principal-s2">₹0</span>.</li>
+                        <li><strong>Step 3:</strong> Bank applies interest at <span id="nc-rate-s3">0%</span>.</li>
+                        <li><strong>Step 4:</strong> You invest the original cash balance and withdraw EMIs, capturing the difference.</li>
+                    </ol>
+                </div>
+            </div>
+        </section>
+
+        <!-- Real-Time Mutual Fund suggestions -->
+        <section class="panel-card mf-suggestions-panel">
+            <div class="info-header">
+                <h2>📈 Real-Time Mutual Fund Valuation & SWP Suggestions</h2>
+                <span class="badge">Live NAV Tracking</span>
+            </div>
+            <p class="section-description">Search for any Indian mutual fund or view the curated top performers ranked by their calculated 3-Year CAGR return. Use <strong>"Apply to Simulator"</strong> to use their actual rate of return in the calculator.</p>
+            
+            <div class="mf-grid">
+                <!-- Curated suggestions -->
+                <div class="mf-rankings-container">
+                    <h3>🔥 Top Performing Funds</h3>
+                    <div id="mf-suggestions-list" class="mf-list">
+                        <div class="loading-spinner">Loading curated funds...</div>
+                    </div>
+                </div>
+
+                <!-- Search box -->
+                <div class="mf-search-container">
+                    <h3>🔍 Search Schemes</h3>
+                    <div class="search-bar-wrapper">
+                        <input type="text" id="mf-search-input" placeholder="e.g. Parag Parikh, SBI Small Cap...">
+                        <button id="mf-search-btn" class="secondary-btn">Search</button>
+                    </div>
+                    <div id="mf-search-results" class="mf-list">
+                        <!-- Search results will load here -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Detailed Ledger -->
+        <section class="panel-card ledger-panel">
+            <div class="ledger-header">
+                <h2>Month-by-Month Simulation Ledger</h2>
+                <button id="toggle-ledger" class="secondary-btn">Show Detailed Table</button>
+            </div>
+            <div class="table-container hidden" id="ledger-table-container">
+                <table class="ledger-table">
+                    <thead>
+                        <tr>
+                            <th>Timeline</th>
+                            <th>Monthly Outflow (EMI)</th>
+                            <th>Loan Balance Remaining</th>
+                            <th>Mutual Fund Earnings</th>
+                            <th>Investment Balance (SWP)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="ledger-body">
+                        <!-- Filled by JS -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <footer class="app-footer">
+        <p>&copy; 2026 FundFlowSim. Created for educational and personal finance analysis purposes.</p>
+    </footer>
+
+    <script src="/static/js/main.js"></script>
+</body>
+</html>
